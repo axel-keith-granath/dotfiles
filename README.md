@@ -60,9 +60,3 @@ Stow linking is chosen **per module** depending on whether a target directory sh
 
 ---
 
-## Next Steps
-
-- [ ] Commit this `README.md` update on `base-tty-xorg`.
-- [ ] Set up GitHub CLI (`gh`) / SSH authentication and push `base-tty-xorg` to the remote repository.
-- [ ] Continue `/root/.rootfiles/` rollout: confirm key-based login in `~/.ssh/authorized_keys`, apply `ssh-hardened`, reload `sshd`, and verify in a second terminal before closing the current session.
-- [ ] Configure `ssh-agent` across TTY and Xorg + optional SSH commit signing in `~/.config/git/config.local`.
