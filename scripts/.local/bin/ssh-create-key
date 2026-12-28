@@ -1,0 +1,208 @@
+#!/bin/sh
+set -eu
+
+usage() {
+	cat <<'EOF'
+Usage: ssh-create-key [options]
+
+Creates an Ed25519 SSH key with a verbose filename and embedded metadata comment.
+Runs interactively by default; passing any flag skips prompts for unset fields
+and uses defaults/provided values directly (unless -P is omitted in interactive mode).
+
+Options:
+  -u USER     Username label (default: current user)
+  -h HOST     Host machine label (default: short hostname)
+  -p PURPOSE  Purpose label, e.g. github, signing, sshd, backup (default: general)
+  -P YES|NO   Use password/passphrase? yes|no (default: yes)
+  -n NOTE     Optional extra note/context (default: none)
+  -f FILE     Custom output private key path
+              (default: ~/.ssh/id_ed25519_<purpose>_<host>_<pwd|nopwd>_<date>)
+  -y          Non-interactive mode (do not prompt; use defaults if flags omitted)
+  -q          Quiet-ish summary (still prints paths, fingerprint, and public key)
+  -H          Show this help message
+EOF
+}
+
+sanitize_label() {
+	printf '%s' "$1" \
+		| tr '[:upper:]' '[:lower:]' \
+		| LC_ALL=C tr -cs 'a-z0-9_-' '-' \
+		| sed -e 's/^-*//' -e 's/-*$//'
+}
+
+sanitize_note() {
+	printf '%s' "$1" \
+		| tr -s '[:space:]' ' ' \
+		| sed -e 's/^ *//' -e 's/ *$//'
+}
+
+parse_yes_no() {
+	val="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')"
+	case "$val" in
+		y|yes|true|1) printf 'yes' ;;
+		n|no|false|0) printf 'no' ;;
+		*) return 1 ;;
+	esac
+}
+
+default_user="$(id -un)"
+default_host="$(hostname -s 2>/dev/null || uname -n)"
+default_purpose="general"
+default_pwd="yes"
+default_date="$(date -u +%Y-%m-%d)"
+
+opt_user=""
+opt_host=""
+opt_purpose=""
+opt_pwd=""
+opt_note=""
+opt_file=""
+non_interactive=0
+quiet=0
+any_flag=0
+
+while getopts ":u:h:p:P:n:f:yqH" opt; do
+	case "$opt" in
+		u) opt_user="$OPTARG"; any_flag=1 ;;
+		h) opt_host="$OPTARG"; any_flag=1 ;;
+		p) opt_purpose="$OPTARG"; any_flag=1 ;;
+		P) opt_pwd="$OPTARG"; any_flag=1 ;;
+		n) opt_note="$OPTARG"; any_flag=1 ;;
+		f) opt_file="$OPTARG"; any_flag=1 ;;
+		y) non_interactive=1; any_flag=1 ;;
+		q) quiet=1 ;;
+		H) usage; exit 0 ;;
+		\?) printf 'Error: unknown option -%s\n\n' "$OPTARG" >&2; usage >&2; exit 2 ;;
+		:) printf 'Error: option -%s requires an argument\n\n' "$OPTARG" >&2; usage >&2; exit 2 ;;
+	esac
+done
+shift "$((OPTIND - 1))"
+
+if [ "$#" -gt 0 ]; then
+	printf 'Error: unexpected positional arguments: %s\n\n' "$*" >&2
+	usage >&2
+	exit 2
+fi
+
+if [ "$non_interactive" -eq 0 ] && [ "$any_flag" -eq 0 ] && [ ! -t 0 ]; then
+	non_interactive=1
+fi
+
+prompt_value() {
+	label="$1"
+	fallback="$2"
+	current="$3"
+
+	if [ -n "$current" ]; then
+		printf '%s' "$current"
+		return 0
+	fi
+
+	if [ "$non_interactive" -eq 1 ]; then
+		printf '%s' "$fallback"
+		return 0
+	fi
+
+	printf '%s [%s]: ' "$label" "$fallback" >&2
+	IFS= read -r reply || reply=""
+	if [ -z "$reply" ]; then
+		printf '%s' "$fallback"
+	else
+		printf '%s' "$reply"
+	fi
+}
+
+prompt_pwd_mode() {
+	fallback="$1"
+	current="$2"
+
+	if [ -n "$current" ]; then
+		if parsed="$(parse_yes_no "$current")"; then
+			printf '%s' "$parsed"
+			return 0
+		else
+			printf 'Error: invalid value for -P: %s (expected yes or no)\n' "$current" >&2
+			exit 2
+		fi
+	fi
+
+	if [ "$non_interactive" -eq 1 ]; then
+		printf '%s' "$fallback"
+		return 0
+	fi
+
+	while :; do
+		printf 'Use password/passphrase (yes/no) [%s]: ' "$fallback" >&2
+		IFS= read -r reply || reply=""
+		if [ -z "$reply" ]; then
+			printf '%s' "$fallback"
+			return 0
+		fi
+		if parsed="$(parse_yes_no "$reply")"; then
+			printf '%s' "$parsed"
+			return 0
+		fi
+		printf 'Please enter yes or no.\n' >&2
+	done
+}
+
+raw_user="$(prompt_value "Username" "$default_user" "$opt_user")"
+raw_host="$(prompt_value "Host machine" "$default_host" "$opt_host")"
+raw_purpose="$(prompt_value "Purpose" "$default_purpose" "$opt_purpose")"
+use_pwd="$(prompt_pwd_mode "$default_pwd" "$opt_pwd")"
+raw_note="$(prompt_value "Note (optional)" "" "$opt_note")"
+
+clean_user="$(sanitize_label "$raw_user")"
+clean_host="$(sanitize_label "$raw_host")"
+clean_purpose="$(sanitize_label "$raw_purpose")"
+clean_note="$(sanitize_note "$raw_note")"
+
+[ -n "$clean_user" ] || clean_user="$(sanitize_label "$default_user")"
+[ -n "$clean_host" ] || clean_host="$(sanitize_label "$default_host")"
+[ -n "$clean_purpose" ] || clean_purpose="$default_purpose"
+
+if [ "$use_pwd" = "yes" ]; then
+	pwd_tag="pwd"
+else
+	pwd_tag="nopwd"
+fi
+
+ssh_dir="${HOME}/.ssh"
+mkdir -p "$ssh_dir"
+chmod 700 "$ssh_dir"
+
+if [ -n "$opt_file" ]; then
+	key_path="$opt_file"
+else
+	key_path="${ssh_dir}/id_ed25519_${clean_purpose}_${clean_host}_${pwd_tag}_${default_date}"
+fi
+
+if [ -e "$key_path" ] || [ -e "${key_path}.pub" ]; then
+	printf 'Error: key already exists at %s (refusing to overwrite)\n' "$key_path" >&2
+	exit 1
+fi
+
+comment="user=${clean_user} host=${clean_host} purpose=${clean_purpose} passphrase=${use_pwd} created=${default_date}"
+if [ -n "$clean_note" ]; then
+	comment="${comment} note=${clean_note}"
+fi
+
+if [ "$use_pwd" = "no" ]; then
+	ssh-keygen -t ed25519 -a 100 -N "" -C "$comment" -f "$key_path"
+else
+	ssh-keygen -t ed25519 -a 100 -C "$comment" -f "$key_path"
+fi
+
+chmod 600 "$key_path"
+chmod 644 "${key_path}.pub"
+
+if [ "$quiet" -eq 0 ]; then
+	printf '\n--- Key Summary ---\n'
+	printf 'Private key : %s\n' "$key_path"
+	printf 'Public key  : %s.pub\n' "$key_path"
+	printf 'Passphrase  : %s\n' "$use_pwd"
+	printf 'Comment     : %s\n' "$comment"
+	printf 'Fingerprint : %s\n' "$(ssh-keygen -lf "${key_path}.pub")"
+	printf '\nPublic key content:\n'
+fi
+cat "${key_path}.pub"

@@ -1,0 +1,14 @@
+[init]
+	defaultBranch = default
+
+[pull]
+	ff = only
+
+[push]
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+
+[include]
+	path = ~/.config/git/config.local

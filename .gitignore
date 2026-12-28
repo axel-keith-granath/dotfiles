@@ -1,0 +1,44 @@
+# Ignore everything by default
+*
+# Root repo files
+!.gitignore
+!README.md
+
+# Example -> Explicitely whitelist a single file
+
+## !file.example
+
+# Example -> Explicitely whitelist a directory recursively
+
+## !directory/
+## !directory/**
+
+# WHITELIST
+!firefox/
+!firefox/**
+!git/
+!git/**
+!keepassxc/
+!keepassxc/**
+!lxqt/
+!lxqt/**
+!openbox/
+!openbox/**
+!pcmanfm-qt/
+!pcmanfm-qt/**
+!qterminal/
+!qterminal/**
+!scripts/
+!scripts/**
+!skels/
+!skels/**
+!ssh/
+!ssh/**
+!thunderbird/
+!thunderbird/**
+!tmux/
+!tmux/**
+!vault/
+!vault/**
+!zsh/
+!zsh/**
