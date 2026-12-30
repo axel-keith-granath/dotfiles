@@ -2,7 +2,7 @@
 
 > **Environment:** Arch Linux · LXQt / Openbox · Xorg / TTY · `zsh` · `tmux` · `stow`  
 > **Branch:** `base-tty-xorg`  
-> **Updated:** December 27, 2026
+> **Updated:** December 30, 2026
 
 ---
 
@@ -34,7 +34,7 @@ Stow linking is chosen **per module** depending on whether a target directory sh
 * **File-level symlinks:**
   * `git` -> `~/.config/git/config` (`~/.config/git/config.local` is an untracked `600` file)
   * `ssh` -> `~/.ssh/config` (`~/.ssh` and `~/.ssh/config.d` are real `700` directories)
-  * `zsh` -> `~/.zshenv` and `~/.config/zsh/{.zprofile,.zshenv,.zshrc}`
+  * `zsh` -> `~/.zshenv`, `~/.config/zsh/{.zshenv,.zshrc}`, and `~/.config/zsh/conf.d/*.zsh`
   * `tmux` -> `~/.config/tmux/tmux.conf`
   * `lxqt` -> `~/.config/lxqt/*.conf`
   * `openbox` -> `~/.config/openbox/{autostart,environment,menu.xml,rc.xml}`
@@ -48,6 +48,30 @@ Stow linking is chosen **per module** depending on whether a target directory sh
 
 ---
 
+## Zsh Configuration Layout (TTY / Xorg Parity)
+
+* **`~/.zshenv`** (minimal home bootstrap): establishes `XDG_*` defaults and `ZDOTDIR="$XDG_CONFIG_HOME/zsh"`, then explicitly sources `$ZDOTDIR/.zshenv`. Zsh evaluates only one `.zshenv` at startup and does not re-read it after `ZDOTDIR` changes, so this keeps fresh TTY login (`ZDOTDIR` unset) and Xorg terminal / child shell (`ZDOTDIR` inherited) on the same XDG config.
+* **`~/.config/zsh/.zshenv`** (XDG environment config): creates XDG state/cache dirs and sets history, completion dump, dirstack, editor/pager, `LESSHISTFILE`, and `PATH`.
+* **`~/.config/zsh/.zshrc`**: minimal interactive sequence sourcing `~/.config/zsh/conf.d/*.zsh` in lexical order.
+* **`~/.config/zsh/conf.d/`**:
+  * `aliases.zsh` — user aliases
+  * `completion.zsh` — XDG completion cache and `compinit` guard
+  * `functions.zsh` — user functions
+  * `plugins.zsh` — Arch `zsh-autosuggestions` / `zsh-autocomplete`
+  * `tmux-autoboot.zsh` — deterministic Tmux auto-boot (`WELCOME` or random `100–999`; bypass with `NO_TMUX=1`)
+* **No `.zprofile`:** login-only file is intentionally absent so TTY login and Xorg terminal sessions use the same env/interactive config.
+* **Runtime paths:** history/dirstack in `~/.local/state/zsh`, less history in `~/.local/state/less`, completion cache/dump in `~/.cache/zsh`; nothing runtime-generated under `~/.config/zsh`.
+
+---
+
+## Tmux TTY / Xorg Behavior
+
+* `destroy-unattached on` closes each session when its terminal/shell ends.
+* Copy bindings keep the Tmux internal buffer in both TTY and Xorg; Xorg also pipes to `xclip` when `DISPLAY` is set. Wayland is out of scope.
+* Config reload (`prefix + r`) reloads `~/.config/tmux/tmux.conf` (stow symlink into `~/.dotfiles/tmux/`).
+
+---
+
 ## Completed
 
 * [x] **Removed `etckeeper` / kept `pacdiff` workflow.**
@@ -57,6 +81,8 @@ Stow linking is chosen **per module** depending on whether a target directory sh
 * [x] **Set up `/root/.rootfiles/` layout** with `apply-rootfiles.sh` (dry-run default, `--apply`, automatic `sshd -t` check) and `ssh-hardened` module (`etc/ssh/sshd_config.d/10-key-only.conf`).
 * [x] **Audited `~/.dotfiles` symlinks & stow behavior** (zero broken symlinks; documented `--no-folding` vs. default folding per module).
 * [x] **Added whitelist `.gitignore` and committed user dotfiles on branch `base-tty-xorg`.**
+* [x] **Consolidated Zsh XDG layout** with single home bootstrap, XDG env config, `conf.d/*.zsh` fragments, and TTY/Xorg parity.
+* [x] **Aligned Tmux with TTY/Xorg scope** (`destroy-unattached on`, Xorg-only `xclip` copy bindings, no Wayland or dead plugin paths).
 
 ---
 
