@@ -92,4 +92,3 @@ Current symlink layout:
 * **Openbox:** `menu.xml` is the stock default with many uninstalled entries; `rc.xml` includes bindings to uninstalled apps and desktops 2–4 while only one desktop is defined; `autostart`/`environment` are comment-only templates.
 * **LXQt:** `globalkeyshortcuts.conf` references panel desktop-switch/runner/powermanager actions that should be reconciled with installed plugins; duplicate `Meta+minus` binding pending cleanup.
 * **Scripts:** small dependency/usage cleanups pending in `ssh-create-key` and `tty-font-set-interactive.sh`; `skels` static variant has an extra empty-directory guard not yet mirrored in the interactive variant.
-* See `AGENTS.md` for agent instructions and the working backlog.
