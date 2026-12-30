@@ -127,10 +127,7 @@ Stow linking is chosen **per module** depending on whether a target directory sh
 - `lxqt/.config/lxqt/session.conf` contains hardware-specific touchpad entries; review only if portability to other machines is desired.
 
 ### 6. GUI application configs
-- Review the existing uncommitted working-tree changes in:
-  - `pcmanfm-qt/.config/pcmanfm-qt/lxqt/settings.conf` (`ShowHidden=true`, `Mode=detailed`, `MaxThumbnailFileSize=40960`, `MountOnStartup`/`MountRemovable=false`, `SwitchToNewTab=true`).
-  - `qterminal/.config/qterminal.org/qterminal.ini` (window size/state drift `1366x731` -> `1366x721`).
-  Commit intentional preferences; revert or ignore incidental geometry changes.
+- Current PCManFM-Qt and QTerminal preferences are committed; no pending GUI config diffs remain. This includes `pcmanfm-qt` behavior changes (`ShowHidden=true`, `Mode=detailed`, `MaxThumbnailFileSize=40960`, `MountOnStartup`/`MountRemovable=false`, `SwitchToNewTab=true`) and QTerminal's current window geometry.
 - QTerminal optional cleanup: `BookmarksFile` uses an absolute `/home/punica/...` path (bookmarks disabled), `fontFamily=Monospace` despite JetBrains Mono being installed, and window geometry is display-specific.
 - Confirm `lxqt/.config/lxqt/lxqt-clip.ini` remains ignored and never enters the repo; it is runtime clipboard history.
 
