@@ -5,7 +5,7 @@ export XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 
 mkdir -p "$XDG_STATE_HOME/zsh" "$XDG_STATE_HOME/less" \
-         "$XDG_CACHE_HOME/zsh/completion"
+         "$XDG_DATA_HOME/zsh" "$XDG_CACHE_HOME/zsh/completion"
 
 export HISTFILE="$XDG_STATE_HOME/zsh/history"
 export HISTSIZE=50000

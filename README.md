@@ -55,24 +55,35 @@ Current symlink layout:
 
 ## Zsh Configuration
 
-* `~/.zshenv` — minimal bootstrap: sets XDG defaults and `ZDOTDIR="$XDG_CONFIG_HOME/zsh"`, then explicitly sources `$ZDOTDIR/.zshenv` so fresh TTY login and Xorg terminals share one config.
-* `~/.config/zsh/.zshenv` — creates XDG state/cache dirs and sets history, completion dump, dirstack, editor/pager, `LESSHISTFILE`, and `PATH` (`~/.local/bin` first).
-* `~/.config/zsh/.zshrc` — sources `conf.d/*.zsh` in lexical order.
-* `~/.config/zsh/conf.d/`:
-  * `aliases.zsh` — user aliases
-  * `completion.zsh` — XDG completion cache and `compinit` guard
-  * `functions.zsh` — user functions
-  * `plugins.zsh` — Arch `zsh-autosuggestions` and `zsh-autocomplete` when installed
-  * `tmux-autoboot.zsh` — deterministic auto-boot: `WELCOME` if no tmux server, random `100–999` session otherwise; bypass with `NO_TMUX=1`
-* No `.zprofile`; login and interactive/Xorg shells use the same environment.
-* Runtime files live under `~/.local/state/zsh`, `~/.local/state/less`, and `~/.cache/zsh`.
+Dependencies: `zsh` (tested 5.9.3), `grml-zsh-config` (provides `/etc/zsh/zshrc`), `less` (`PAGER`/`LESSHISTFILE`), `vim` (`EDITOR`/`VISUAL`), and optionally `zsh-autosuggestions` and `zsh-autocomplete` (sourced when installed).
+
+Startup sequence:
+
+1. `~/.zshenv` — minimal bootstrap: establishes XDG defaults and `ZDOTDIR="$XDG_CONFIG_HOME/zsh"`, then explicitly sources `$ZDOTDIR/.zshenv` so fresh TTY login and Xorg terminals load the same environment (Zsh only reads one `.zshenv` before `ZDOTDIR` changes).
+2. `/etc/zsh/zshrc` (`grml-zsh-config`) — interactive shells run this system file before `~/.zshrc`. It supplies `append_history`, `share_history`, `extended_history`, `histignorespace`, `auto_cd`, and initializes the completion system with `compinit -d "$COMPDUMPFILE"`. The dotfiles intentionally rely on `grml-zsh-config` for these options instead of duplicating them, and export `COMPDUMPFILE` beforehand so the dump goes to the XDG cache.
+3. `~/.config/zsh/.zshenv` — creates the XDG runtime directories (`state/zsh`, `state/less`, `data/zsh`, `cache/zsh/completion`) and sets `HISTFILE`/`HISTSIZE`/`SAVEHIST`, `COMPDUMPFILE`/`ZSH_COMPDUMP`, `DIRSTACKFILE`, `GRML_COMP_CACHE_DIR`/`GRML_IMPORTANT_COMMANDS`, `EDITOR`/`VISUAL`, `PAGER`, `LESSHISTFILE`, and `PATH` with `~/.local/bin` first (deduplicated). `$XDG_DATA_HOME/zsh` must exist for zsh-autocomplete's `chpwd_recent_filehandler` file.
+4. `~/.config/zsh/.zshrc` — sources `conf.d/*.zsh` in lexical order and unsets the loop variable:
+   * `aliases.zsh` — user aliases (currently empty placeholder).
+   * `completion.zsh` — sets the XDG completion cache path and runs `compinit -d "$COMPDUMPFILE"` only if `compdef` is missing (normally already loaded by `/etc/zsh/zshrc`).
+   * `functions.zsh` — user functions (currently empty placeholder).
+   * `plugins.zsh` — sources `zsh-autosuggestions` then `zsh-autocomplete` when installed. zsh-autocomplete integrates with autosuggestions and tracks recent directories in `$XDG_DATA_HOME/zsh/chpwd-recent-dirs`.
+   * `tmux-autoboot.zsh` — on an interactive shell with TTY stdin/stdout, no existing `$TMUX`, no `NO_TMUX`, and `tmux` installed: if no tmux server is running, `exec tmux new-session -s WELCOME`; otherwise picks a random unused session ID in `100–999` (using `shuf`, retrying while `has-session` succeeds) and `exec`s it. Set `NO_TMUX=1` to bypass auto-boot.
+5. No `.zprofile`; login and interactive/Xorg shells share the same environment.
+
+Runtime files live under `~/.local/state/zsh` (`history`, `dirs`, `important_commands`), `~/.local/state/less/history`, `~/.local/state/zsh-autocomplete/log`, `~/.local/share/zsh/chpwd-recent-dirs`, and `~/.cache/zsh` (`zcompdump-$ZSH_VERSION`, `completion`, `compcache`).
 
 ## Tmux
 
-* `set -g destroy-unattached on` closes sessions when their terminal/shell ends.
-* Prefix is `Ctrl-Space`; reload with `prefix + r`.
-* Copy mode keeps the tmux internal buffer in TTY and pipes to `xclip` only when `DISPLAY` is set (Xorg). Wayland is out of scope.
-* Vim-style pane navigation (`h/j/k/l`), splits in current directory, base indexes at 1.
+Dependencies: `tmux` (tested 3.8a), `ncurses` (`tmux-256color` terminfo), `coreutils` (`shuf` for auto-boot session IDs), and optionally `xclip` for Xorg clipboard.
+
+`~/.config/tmux/tmux.conf` behavior:
+
+* General: mouse enabled, vi keys in copy mode and status prompt, history limit 10000, escape-time 0, focus-events on, base window/pane indexes at 1, renumber windows on close.
+* `set -g destroy-unattached on` closes a session as soon as no client is attached (not only when its terminal/shell ends): detaching (`prefix + d`) and `tmux new-session -d` destroy the session immediately. Combined with `tmux-autoboot.zsh`, detaching in a TTY exits tmux to the login shell, and the random-session branch only applies when another tmux client/server is still attached.
+* Terminal/clipboard: `default-terminal` is `tmux-256color` with truecolor (`Tc`/`RGB`) overrides for `*256color*` terminals; `set-clipboard off` keeps selection in tmux's internal buffer; `xterm-keys on` forwards extended keys to Zsh.
+* Prefix is `Ctrl-Space`; `prefix + C-Space` sends a literal prefix to the pane; `prefix + r` reloads `~/.config/tmux/tmux.conf` and displays a confirmation message.
+* Keybindings: `prefix + "` / `prefix + %` split down/right in the current pane directory; `prefix + h/j/k/l` navigate panes (vim style); `prefix + c` opens a new window in the current directory; `prefix + Escape` enters copy mode (replaces default `prefix + [`); `prefix + p` pastes the tmux buffer (replaces default previous-window).
+* Copy mode (vi): `v` begins selection, `C-v` toggles rectangle selection, `y` and mouse drag-end use `copy-pipe-and-cancel`, which always saves to the tmux internal buffer and pipes to `xclip -selection clipboard` only when `DISPLAY` is set and `xclip` is available. In a TTY the clipboard pipe is skipped; Wayland is out of scope. Other default tmux bindings remain available (e.g. `q`, `x`, `z`, `{`, `}`).
 
 ## Scripts and Skels
 
