@@ -38,7 +38,8 @@
 !thunderbird/**
 !tmux/
 !tmux/**
-!vault/
-!vault/**
 !zsh/
 !zsh/**
+
+# Runtime-only state never tracked
+lxqt/.config/lxqt/lxqt-clip.ini
