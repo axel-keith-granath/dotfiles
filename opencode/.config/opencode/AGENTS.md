@@ -24,10 +24,6 @@
 
 ## Agent & Tier Routing
 
-- Plain `opencode` keeps built-in `build`/`plan`. Enter the tiered orchestrator workflow with `/tier-lowest`, `/tier-low`, `/tier-mid`, `/tier-high`, or `/tier-highest`.
-- **Context packets:** When delegating to subagents, pass exact file paths, line ranges, goal, constraints, and acceptance criteria so child agents do not waste tokens re-discovering the repository.
-- **Compact returns:** Subagents return conclusions and `path:line` references only — never full file dumps or raw logs.
-- **Single-writer rule:** Never run two editing subagents (`mechanic`/`coder`) concurrently on overlapping files. Serialize dependent edits or isolate them in separate worktrees.
-- **Escalate once:** If a check or edit fails, escalate once to a stronger role/tier with exact failure evidence attached rather than retrying repeatedly at the same tier.
-- **High-cost guardrail:** `*/architect` is gated behind `ask`. Always approve with **Allow once** (never **Allow always**).
-- **Termination:** Run `/finish` (or ask `orchestrator` to close/wrap up the discussion) to invoke the rigid shared `cleaner` agent for docs, git approval prompts, and a handoff summary.
+- Plain `opencode` keeps built-in `build`/`plan` (isolated from tier subagents). Enter the tiered workflow with `/tier-lowest`, `/tier-low`, `/tier-mid`, `/tier-high`, or `/tier-highest`.
+- `*/architect` and cross-tier elevation (`<next>/coder`, `<next>/auditor`) are gated behind `ask` — always approve with **Allow once** (never **Allow always**).
+- Run `/finish` (or ask `orchestrator` to close/wrap up) to invoke the shared `cleaner` agent (docs + explicit commit, `git push` gated by approval, and a handoff summary).

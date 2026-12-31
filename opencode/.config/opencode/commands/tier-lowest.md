@@ -1,7 +1,6 @@
 ---
-description: Launch the lowest-cost orchestrator tier (3.5-flash-lite#medium, gemma-4/3.1-flash-lite workers)
+description: Launch the ultra-cheap free-first orchestrator tier (3.1-flash-lite#low, gemma-4/3.1-flash-lite workers)
 agent: lowest/orchestrator
-model: google/gemini-3.5-flash-lite#medium
 subagent: false
 ---
 

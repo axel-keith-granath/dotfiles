@@ -1,7 +1,6 @@
 ---
-description: Launch the highest-tier orchestrator (gemini-4-neon#high, 4-carbon auditor)
+description: Launch the highest-tier orchestrator (gemini-4-neon#medium, 4-neon coder, 4-carbon auditor/architect)
 agent: highest/orchestrator
-model: google/gemini-4-neon#high
 subagent: false
 ---
 

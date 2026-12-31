@@ -1,7 +1,6 @@
 ---
-description: Launch the high-capability orchestrator tier (gemini-helium#medium, 4-neon auditor)
+description: Launch the high-capability orchestrator tier (gemini-helium#medium, 4-neon auditor/architect)
 agent: high/orchestrator
-model: google/gemini-helium#medium
 subagent: false
 ---
 

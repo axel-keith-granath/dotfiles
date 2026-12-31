@@ -1,7 +1,6 @@
 ---
-description: Launch the low-cost orchestrator tier (3.5-flash-lite#medium, gemma-4 explore, helium architect)
+description: Launch the low-cost orchestrator tier (3.5-flash-lite#medium, gemma-4 explore/reviewer, helium architect)
 agent: low/orchestrator
-model: google/gemini-3.5-flash-lite#medium
 subagent: false
 ---
 
