@@ -4,6 +4,10 @@
     "mode": "dark",
     "name": "github"
   },
+  "cursor": {
+    "style": "line",
+    "blinking": true
+  },
   "animations": false,
   "session": {
     "thinking": "show",
