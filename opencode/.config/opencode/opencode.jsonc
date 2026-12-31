@@ -83,13 +83,13 @@
   "agents": {
     // --- Built-in overrides ---
     "compaction": {
-      "model": "google/gemini-3.5-flash-lite"
+      "model": "google/gemini-3.1-flash-lite#minimal"
     },
     "general": {
       "disabled": true
     },
     "explore": {
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/explore.md}"
     },
@@ -131,7 +131,7 @@
     "lowest/orchestrator": {
       "description": "Lowest-cost coordinator locked to lowest/* subagents and shared cleaner.",
       "mode": "primary",
-      "model": "google/gemini-2.5-flash-lite#high",
+      "model": "google/gemini-3.5-flash-lite#medium",
       "system": "{file:prompts/orchestrator.md}",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
@@ -143,7 +143,7 @@
     "lowest/explore": {
       "description": "Fast read-only file, symbol, and call-site locator (lowest tier).",
       "mode": "subagent",
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/explore.md}",
       "permissions": [
@@ -154,7 +154,7 @@
     "lowest/reviewer": {
       "description": "Read-only project inventory and summary with custom context (lowest tier).",
       "mode": "subagent",
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/reviewer.md}",
       "permissions": [
@@ -165,7 +165,7 @@
     "lowest/checker": {
       "description": "Read-only syntax and single-function verification in context (lowest tier).",
       "mode": "subagent",
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemini-3.1-flash-lite#low",
       "steps": 10,
       "system": "{file:prompts/checker.md}",
       "permissions": [
@@ -176,7 +176,7 @@
     "lowest/mechanic": {
       "description": "Bulk/repetitive mechanical edits following a specified pattern (lowest tier).",
       "mode": "subagent",
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemini-3.1-flash-lite#minimal",
       "steps": 15,
       "system": "{file:prompts/mechanic.md}",
       "permissions": [
@@ -187,6 +187,7 @@
       "description": "Scoped logic and multi-file edits (lowest tier).",
       "mode": "subagent",
       "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 12,
       "system": "{file:prompts/coder.md}",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" }
@@ -231,7 +232,7 @@
     "low/explore": {
       "description": "Fast read-only file, symbol, and call-site locator (low tier).",
       "mode": "subagent",
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/explore.md}",
       "permissions": [
@@ -242,7 +243,7 @@
     "low/reviewer": {
       "description": "Read-only project inventory and summary with custom context (low tier).",
       "mode": "subagent",
-      "model": "google/gemini-2.5-flash-lite#none",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/reviewer.md}",
       "permissions": [
@@ -275,6 +276,7 @@
       "description": "Scoped logic and multi-file edits (low tier).",
       "mode": "subagent",
       "model": "google/gemini-3.5-flash-lite#high",
+      "steps": 20,
       "system": "{file:prompts/coder.md}",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" }
@@ -303,11 +305,11 @@
       ]
     },
 
-    // --- Tier 3: mid (balanced daily driver) ---
+    // --- Tier 3: mid (balanced daily driver, cross-model 4-hydrogen audit) ---
     "mid/orchestrator": {
       "description": "Balanced coordinator locked to mid/* subagents and shared cleaner.",
       "mode": "primary",
-      "model": "google/gemini-helium#medium",
+      "model": "google/gemini-helium#low",
       "system": "{file:prompts/orchestrator.md}",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },
@@ -319,7 +321,7 @@
     "mid/explore": {
       "description": "Fast read-only file, symbol, and call-site locator (mid tier).",
       "mode": "subagent",
-      "model": "google/gemini-3.5-flash-lite#low",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/explore.md}",
       "permissions": [
@@ -330,7 +332,7 @@
     "mid/reviewer": {
       "description": "Read-only project inventory and summary with custom context (mid tier).",
       "mode": "subagent",
-      "model": "google/gemini-3.5-flash-lite#low",
+      "model": "google/gemma-4-31b-it#none",
       "steps": 8,
       "system": "{file:prompts/reviewer.md}",
       "permissions": [
@@ -369,9 +371,9 @@
       ]
     },
     "mid/auditor": {
-      "description": "Read-only git diff regression and correctness audit (mid tier).",
+      "description": "Cross-model read-only git diff regression audit using Gemini 4 Hydrogen (mid tier).",
       "mode": "subagent",
-      "model": "google/gemini-helium#high",
+      "model": "google/gemini-4-hydrogen#high",
       "steps": 10,
       "system": "{file:prompts/auditor.md}",
       "permissions": [
@@ -382,7 +384,7 @@
     "mid/architect": {
       "description": "Read-only deep design spec for ambiguous/high-impact decisions (gated: ask).",
       "mode": "subagent",
-      "model": "google/gemini-helium#xhigh",
+      "model": "google/gemini-helium#high",
       "steps": 10,
       "system": "{file:prompts/architect.md}",
       "permissions": [
@@ -395,7 +397,7 @@
     "high/orchestrator": {
       "description": "High-capability coordinator locked to high/* subagents and shared cleaner.",
       "mode": "primary",
-      "model": "google/gemini-helium#high",
+      "model": "google/gemini-helium#medium",
       "system": "{file:prompts/orchestrator.md}",
       "permissions": [
         { "action": "subagent", "resource": "*", "effect": "deny" },

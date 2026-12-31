@@ -1,7 +1,7 @@
 ---
-description: Launch the balanced daily-driver orchestrator tier (gemini-helium#medium)
+description: Launch the balanced daily-driver orchestrator tier (gemini-helium#low, 4-hydrogen auditor)
 agent: mid/orchestrator
-model: google/gemini-helium#medium
+model: google/gemini-helium#low
 subagent: false
 ---
 
