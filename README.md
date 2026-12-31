@@ -22,7 +22,7 @@ User configuration managed with `stow` from this repository (`~/.dotfiles`). Eve
 | `skels` | `~/SKEL/*.sh` |
 | `ssh` | `~/.ssh/config` |
 | `thunderbird` | `~/.config/thunderbird/{installs.ini,profiles.ini}` |
-| `tmux` | `~/.config/tmux/tmux.conf` |
+| `tmux` | `~/.config/tmux/tmux.conf`, `~/.config/tmux/scripts/` |
 | `zsh` | `~/.zshenv`, `~/.config/zsh/{.zshenv,.zshrc}`, `~/.config/zsh/conf.d/*.zsh` |
 
 A whitelist `.gitignore` tracks only the files above plus this README. Runtime/local state under `lxqt` (`lxqt-clip.ini`) and `opencode` (`service.json`), local overrides, browser/mail profile data, SSH keys, and vault files are never tracked.
@@ -85,7 +85,7 @@ Dependencies: `tmux` (tested 3.8a), `ncurses` (`tmux-256color` terminfo), `coreu
 * Terminal/clipboard: `default-terminal` is `tmux-256color` with truecolor (`Tc`/`RGB`) overrides for `*256color*` terminals; `set-clipboard off` keeps selection in tmux's internal buffer; `xterm-keys on` forwards extended keys to Zsh.
 * Prefix is `Ctrl-Space`; `prefix + C-Space` sends a literal prefix to the pane; `prefix + r` reloads `~/.config/tmux/tmux.conf` and displays a confirmation message.
 * Keybindings: `prefix + "` / `prefix + %` split down/right in the current pane directory; `prefix + h/j/k/l` navigate panes (vim style); `prefix + c` opens a new window in the current directory; `prefix + Escape` enters copy mode (replaces default `prefix + [`); `prefix + p` pastes the tmux buffer (replaces default previous-window).
-* Copy mode (vi): `v` begins selection, `C-v` toggles rectangle selection, `y` and mouse drag-end use `copy-pipe-and-cancel`, which always saves to the tmux internal buffer and pipes to `xclip -selection clipboard` only when `DISPLAY` is set and `xclip` is available. In a TTY the clipboard pipe is skipped; Wayland is out of scope. Other default tmux bindings remain available (e.g. `q`, `x`, `z`, `{`, `}`).
+* Copy mode (vi): `v` begins selection, `C-v` toggles rectangle selection, `y` and `Y` yank to both the tmux internal buffer and the system clipboard (via `~/.config/tmux/scripts/clipboard.sh`), `P` fetches from the system clipboard, and mouse drag-end automatically yanks to the tmux internal buffer + system clipboard (if `DISPLAY` is set and `xclip` is available). In a TTY, the clipboard integration is skipped; Wayland is out of scope. Other default tmux bindings remain available (e.g. `q`, `x`, `z`, `{`, `}`).
 
 ## OpenCode
 
