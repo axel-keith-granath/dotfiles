@@ -1,0 +1,42 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "mode": "dark",
+    "name": "github"
+  },
+  "animations": false,
+  "session": {
+    "thinking": "show",
+    "verbosity": "high",
+    "permissions": "prompt",
+    "sidebar": "hide",
+    "image_preview": false,
+    "tps": false,
+    "new_location": "launch",
+    "submit_scroll": "keep"
+  },
+  "debug": {
+    "devtools": true
+  },
+  "prompt": {
+    "paste": "full"
+  },
+  "mouse": true,
+  "terminal": {
+    "title": true,
+    "copy": "select"
+  },
+  "tabs": {
+    "indicators": "status",
+    "mode": "off",
+    "scope": "cwd"
+  },
+  "diffs": {
+    "view": "auto"
+  },
+  "attention": {
+    "sound": true,
+    "notifications": true,
+    "volume": 0.5
+  }
+}

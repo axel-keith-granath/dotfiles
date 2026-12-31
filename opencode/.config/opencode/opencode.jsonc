@@ -1,0 +1,81 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // 1. Scope: prompt before accessing anything outside the project root
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+    { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" },
+
+    // 2. Match AGENTS.md: ask before touching .ARCHIVE
+    { "action": "read", "resource": ".ARCHIVE", "effect": "ask" },
+    { "action": "read", "resource": ".ARCHIVE/*", "effect": "ask" },
+    { "action": "read", "resource": "*/.ARCHIVE", "effect": "ask" },
+    { "action": "read", "resource": "*/.ARCHIVE/*", "effect": "ask" },
+    { "action": "edit", "resource": ".ARCHIVE", "effect": "ask" },
+    { "action": "edit", "resource": ".ARCHIVE/*", "effect": "ask" },
+    { "action": "edit", "resource": "*/.ARCHIVE", "effect": "ask" },
+    { "action": "edit", "resource": "*/.ARCHIVE/*", "effect": "ask" },
+
+    // 3. Shell: default to ask, allowlist common read-only diagnostic commands
+    //    (cat, env/printenv, find, and git branch are left on ask to avoid secret dumps or -exec/-delete/-D)
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd *", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "uname *", "effect": "allow" },
+    { "action": "shell", "resource": "whoami *", "effect": "allow" },
+    { "action": "shell", "resource": "id *", "effect": "allow" },
+    { "action": "shell", "resource": "df *", "effect": "allow" },
+    { "action": "shell", "resource": "du *", "effect": "allow" },
+    { "action": "shell", "resource": "free *", "effect": "allow" },
+    { "action": "shell", "resource": "ps *", "effect": "allow" },
+    { "action": "shell", "resource": "uptime *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "file *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "rg *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+
+    // 4. Always validate root-privilege, permanent, and destructive commands
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "su *", "effect": "ask" },
+    { "action": "shell", "resource": "doas *", "effect": "ask" },
+    { "action": "shell", "resource": "pkexec *", "effect": "ask" },
+    { "action": "shell", "resource": "git push *", "effect": "ask" },
+    { "action": "shell", "resource": "rm *", "effect": "ask" },
+    { "action": "shell", "resource": "chmod *", "effect": "ask" },
+    { "action": "shell", "resource": "chown *", "effect": "ask" },
+    { "action": "shell", "resource": "systemctl *", "effect": "ask" },
+    { "action": "shell", "resource": "apt *", "effect": "ask" },
+    { "action": "shell", "resource": "apt-get *", "effect": "ask" },
+    { "action": "shell", "resource": "dd *", "effect": "ask" },
+    { "action": "shell", "resource": "mkfs*", "effect": "ask" }
+  ],
+  "policies": [
+    // Hard blocks that project configs and "Allow always" approvals cannot override
+    { "action": "tool.use", "resource": "shell:rm -rf *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:rm -fr *", "effect": "deny" }
+  ],
+  "mcp": {
+    "servers": {
+      "everything": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@modelcontextprotocol/server-everything"
+        ],
+        "environment": {
+          "MCP_API_KEY": "{env:MCP_API_KEY}"
+        }
+      }
+    }
+  }
+}
