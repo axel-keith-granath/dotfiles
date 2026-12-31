@@ -15,7 +15,7 @@ User configuration managed with `stow` from this repository (`~/.dotfiles`). Eve
 | `keepassxc` | `~/.config/keepassxc/keepassxc.ini` |
 | `lxqt` | `~/.config/lxqt/*.conf` |
 | `openbox` | `~/.config/openbox/{autostart,environment,menu.xml,rc.xml}` |
-| `opencode` | `~/.config/opencode/{AGENTS.md,cli.json,opencode.jsonc}` |
+| `opencode` | `~/.config/opencode/{AGENTS.md,cli.json,opencode.jsonc}`, `~/.config/opencode/{commands,prompts}/*.md` |
 | `pcmanfm-qt` | `~/.config/pcmanfm-qt/lxqt/settings.conf` |
 | `qterminal` | `~/.config/qterminal.org/qterminal.ini` |
 | `scripts` | `~/.local/bin` |
@@ -47,7 +47,7 @@ Current symlink layout:
 * `~/.ssh/config` (`~/.ssh` and `~/.ssh/config.d` remain real `700` directories)
 * `~/.config/lxqt/*.conf` (runtime `lxqt-clip.ini` untracked)
 * `~/.config/openbox/{autostart,environment,menu.xml,rc.xml}`
-* `~/.config/opencode/{AGENTS.md,cli.json,opencode.jsonc}` (runtime `service.json` untracked)
+* `~/.config/opencode/{AGENTS.md,cli.json,opencode.jsonc}`, `~/.config/opencode/{commands,prompts}/*.md` (runtime `service.json` untracked)
 * `~/.config/pcmanfm-qt/lxqt/settings.conf`
 * `~/.config/qterminal.org/qterminal.ini`
 * `~/.config/keepassxc/keepassxc.ini`
@@ -86,6 +86,16 @@ Dependencies: `tmux` (tested 3.8a), `ncurses` (`tmux-256color` terminfo), `coreu
 * Prefix is `Ctrl-Space`; `prefix + C-Space` sends a literal prefix to the pane; `prefix + r` reloads `~/.config/tmux/tmux.conf` and displays a confirmation message.
 * Keybindings: `prefix + "` / `prefix + %` split down/right in the current pane directory; `prefix + h/j/k/l` navigate panes (vim style); `prefix + c` opens a new window in the current directory; `prefix + Escape` enters copy mode (replaces default `prefix + [`); `prefix + p` pastes the tmux buffer (replaces default previous-window).
 * Copy mode (vi): `v` begins selection, `C-v` toggles rectangle selection, `y` and mouse drag-end use `copy-pipe-and-cancel`, which always saves to the tmux internal buffer and pipes to `xclip -selection clipboard` only when `DISPLAY` is set and `xclip` is available. In a TTY the clipboard pipe is skipped; Wayland is out of scope. Other default tmux bindings remain available (e.g. `q`, `x`, `z`, `{`, `}`).
+
+## OpenCode
+
+`~/.config/opencode/` keeps OpenCode's global configuration, prompts, and slash commands:
+
+* `opencode.jsonc` — permission/policy guardrails, tightened `tool_output` (`600` lines / `24576` bytes) and `compaction` (`background: true`, `keep.tokens: 12000`, `buffer: "20%"`, `agents.compaction.model: google/gemini-3.5-flash-lite`), disabled built-in `general`, revamped `explore`, shared rigid `cleaner`, and 5 Google Gemini tier namespaces (`lowest`, `low`, `mid`, `high`, `highest`). `default_agent` is omitted so plain `opencode` keeps built-in `build`/`plan`.
+* `prompts/*.md` — single source of truth for the 9 role prompts (`orchestrator`, `explore`, `reviewer`, `checker`, `mechanic`, `coder`, `auditor`, `architect`, `cleaner`), loaded into `opencode.jsonc` via `{file:prompts/<role>.md}`.
+* `commands/*.md` — `/tier-lowest`, `/tier-low`, `/tier-mid`, `/tier-high`, `/tier-highest` launch the corresponding `<tier>/orchestrator` and model variant in the current session; `/finish` runs `cleaner` inline (`google/gemini-3.5-flash-lite#low`) for docs, explicit git approval prompts, and a handoff block.
+* `AGENTS.md` — global Git, docs, excluded-path, and agent/tier routing instructions.
+* `cli.json` — TUI/terminal preferences. `service.json` remains local and untracked.
 
 ## Scripts and Skels
 

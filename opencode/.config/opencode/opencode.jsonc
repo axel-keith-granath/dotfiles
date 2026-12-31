@@ -53,8 +53,7 @@
     { "action": "shell", "resource": "chmod *", "effect": "ask" },
     { "action": "shell", "resource": "chown *", "effect": "ask" },
     { "action": "shell", "resource": "systemctl *", "effect": "ask" },
-    { "action": "shell", "resource": "apt *", "effect": "ask" },
-    { "action": "shell", "resource": "apt-get *", "effect": "ask" },
+    { "action": "shell", "resource": "pacman *", "effect": "ask" },
     { "action": "shell", "resource": "dd *", "effect": "ask" },
     { "action": "shell", "resource": "mkfs*", "effect": "ask" }
   ],
@@ -63,19 +62,509 @@
     { "action": "tool.use", "resource": "shell:rm -rf *", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:rm -fr *", "effect": "deny" }
   ],
-  "mcp": {
-    "servers": {
-      "everything": {
-        "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@modelcontextprotocol/server-everything"
-        ],
-        "environment": {
-          "MCP_API_KEY": "{env:MCP_API_KEY}"
-        }
-      }
+
+  // Keep noisy tool output from inflating every subsequent turn of context
+  "tool_output": {
+    "max_lines": 600,
+    "max_bytes": 24576
+  },
+
+  // Compact earlier (80% full) with tighter retained tail to keep large-repo context sharp
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "keep": { "tokens": 12000 },
+    "buffer": "20%"
+  },
+
+  // Built-in overrides + shared cleaner + 5 Google Gemini tier namespaces
+  // Note: default_agent is intentionally omitted so plain `opencode` keeps vanilla build/plan.
+  // Launch a scheme with /tier-lowest, /tier-low, /tier-mid, /tier-high, or /tier-highest.
+  "agents": {
+    // --- Built-in overrides ---
+    "compaction": {
+      "model": "google/gemini-3.5-flash-lite"
+    },
+    "general": {
+      "disabled": true
+    },
+    "explore": {
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 8,
+      "system": "{file:prompts/explore.md}"
+    },
+
+    // --- Shared rigid termination agent (also launched directly via /finish) ---
+    "cleaner": {
+      "description": "Rigid session wrap-up: inspects git state, updates README.md/AGENTS.md, prepares explicit commit/push for approval, and emits a handoff block.",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 12,
+      "system": "{file:prompts/cleaner.md}",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "read", "resource": "*.env", "effect": "ask" },
+        { "action": "read", "resource": "*.env.*", "effect": "ask" },
+        { "action": "read", "resource": "*.env.example", "effect": "allow" },
+        { "action": "read", "resource": ".ARCHIVE", "effect": "ask" },
+        { "action": "read", "resource": ".ARCHIVE/*", "effect": "ask" },
+        { "action": "read", "resource": "*/.ARCHIVE", "effect": "ask" },
+        { "action": "read", "resource": "*/.ARCHIVE/*", "effect": "ask" },
+        { "action": "edit", "resource": "README.md", "effect": "allow" },
+        { "action": "edit", "resource": "*/README.md", "effect": "allow" },
+        { "action": "edit", "resource": "AGENTS.md", "effect": "allow" },
+        { "action": "edit", "resource": "*/AGENTS.md", "effect": "allow" },
+        { "action": "shell", "resource": "git status *", "effect": "allow" },
+        { "action": "shell", "resource": "git diff *", "effect": "allow" },
+        { "action": "shell", "resource": "git log *", "effect": "allow" },
+        { "action": "shell", "resource": "git show *", "effect": "allow" },
+        { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+        { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+        { "action": "shell", "resource": "git add *", "effect": "ask" },
+        { "action": "shell", "resource": "git commit *", "effect": "ask" },
+        { "action": "shell", "resource": "git push *", "effect": "ask" }
+      ]
+    },
+
+    // --- Tier 1: lowest (trivial tasks / minimum cost) ---
+    "lowest/orchestrator": {
+      "description": "Lowest-cost coordinator locked to lowest/* subagents and shared cleaner.",
+      "mode": "primary",
+      "model": "google/gemini-2.5-flash-lite#high",
+      "system": "{file:prompts/orchestrator.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "lowest/*", "effect": "allow" },
+        { "action": "subagent", "resource": "cleaner", "effect": "allow" },
+        { "action": "subagent", "resource": "lowest/architect", "effect": "ask" }
+      ]
+    },
+    "lowest/explore": {
+      "description": "Fast read-only file, symbol, and call-site locator (lowest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 8,
+      "system": "{file:prompts/explore.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "lowest/reviewer": {
+      "description": "Read-only project inventory and summary with custom context (lowest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 8,
+      "system": "{file:prompts/reviewer.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "lowest/checker": {
+      "description": "Read-only syntax and single-function verification in context (lowest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 10,
+      "system": "{file:prompts/checker.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "lowest/mechanic": {
+      "description": "Bulk/repetitive mechanical edits following a specified pattern (lowest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 15,
+      "system": "{file:prompts/mechanic.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "lowest/coder": {
+      "description": "Scoped logic and multi-file edits (lowest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "system": "{file:prompts/coder.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "lowest/auditor": {
+      "description": "Read-only git diff regression and correctness audit (lowest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#medium",
+      "steps": 10,
+      "system": "{file:prompts/auditor.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "lowest/architect": {
+      "description": "Read-only deep design spec for ambiguous/high-impact decisions (gated: ask).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#medium",
+      "steps": 10,
+      "system": "{file:prompts/architect.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    // --- Tier 2: low (small daily tasks / minimal cost) ---
+    "low/orchestrator": {
+      "description": "Low-cost coordinator locked to low/* subagents and shared cleaner.",
+      "mode": "primary",
+      "model": "google/gemini-3.5-flash-lite#medium",
+      "system": "{file:prompts/orchestrator.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "low/*", "effect": "allow" },
+        { "action": "subagent", "resource": "cleaner", "effect": "allow" },
+        { "action": "subagent", "resource": "low/architect", "effect": "ask" }
+      ]
+    },
+    "low/explore": {
+      "description": "Fast read-only file, symbol, and call-site locator (low tier).",
+      "mode": "subagent",
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 8,
+      "system": "{file:prompts/explore.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "low/reviewer": {
+      "description": "Read-only project inventory and summary with custom context (low tier).",
+      "mode": "subagent",
+      "model": "google/gemini-2.5-flash-lite#none",
+      "steps": 8,
+      "system": "{file:prompts/reviewer.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "low/checker": {
+      "description": "Read-only syntax and single-function verification in context (low tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 10,
+      "system": "{file:prompts/checker.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "low/mechanic": {
+      "description": "Bulk/repetitive mechanical edits following a specified pattern (low tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 15,
+      "system": "{file:prompts/mechanic.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "low/coder": {
+      "description": "Scoped logic and multi-file edits (low tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#high",
+      "system": "{file:prompts/coder.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "low/auditor": {
+      "description": "Read-only git diff regression and correctness audit (low tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#high",
+      "steps": 10,
+      "system": "{file:prompts/auditor.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "low/architect": {
+      "description": "Read-only deep design spec for ambiguous/high-impact decisions (gated: ask).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#high",
+      "steps": 10,
+      "system": "{file:prompts/architect.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    // --- Tier 3: mid (balanced daily driver) ---
+    "mid/orchestrator": {
+      "description": "Balanced coordinator locked to mid/* subagents and shared cleaner.",
+      "mode": "primary",
+      "model": "google/gemini-helium#medium",
+      "system": "{file:prompts/orchestrator.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "mid/*", "effect": "allow" },
+        { "action": "subagent", "resource": "cleaner", "effect": "allow" },
+        { "action": "subagent", "resource": "mid/architect", "effect": "ask" }
+      ]
+    },
+    "mid/explore": {
+      "description": "Fast read-only file, symbol, and call-site locator (mid tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 8,
+      "system": "{file:prompts/explore.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "mid/reviewer": {
+      "description": "Read-only project inventory and summary with custom context (mid tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 8,
+      "system": "{file:prompts/reviewer.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "mid/checker": {
+      "description": "Read-only syntax and single-function verification in context (mid tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#medium",
+      "steps": 10,
+      "system": "{file:prompts/checker.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "mid/mechanic": {
+      "description": "Bulk/repetitive mechanical edits following a specified pattern (mid tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#medium",
+      "steps": 15,
+      "system": "{file:prompts/mechanic.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "mid/coder": {
+      "description": "Scoped logic and multi-file edits (mid tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#medium",
+      "system": "{file:prompts/coder.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "mid/auditor": {
+      "description": "Read-only git diff regression and correctness audit (mid tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#high",
+      "steps": 10,
+      "system": "{file:prompts/auditor.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "mid/architect": {
+      "description": "Read-only deep design spec for ambiguous/high-impact decisions (gated: ask).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#xhigh",
+      "steps": 10,
+      "system": "{file:prompts/architect.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    // --- Tier 4: high (big codebases, cross-model 4-neon audit) ---
+    "high/orchestrator": {
+      "description": "High-capability coordinator locked to high/* subagents and shared cleaner.",
+      "mode": "primary",
+      "model": "google/gemini-helium#high",
+      "system": "{file:prompts/orchestrator.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "high/*", "effect": "allow" },
+        { "action": "subagent", "resource": "cleaner", "effect": "allow" },
+        { "action": "subagent", "resource": "high/architect", "effect": "ask" }
+      ]
+    },
+    "high/explore": {
+      "description": "Fast read-only file, symbol, and call-site locator (high tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 8,
+      "system": "{file:prompts/explore.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "high/reviewer": {
+      "description": "Read-only project inventory and summary with custom context (high tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#low",
+      "steps": 8,
+      "system": "{file:prompts/reviewer.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "high/checker": {
+      "description": "Read-only syntax and single-function verification in context (high tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#low",
+      "steps": 10,
+      "system": "{file:prompts/checker.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "high/mechanic": {
+      "description": "Bulk/repetitive mechanical edits following a specified pattern (high tier).",
+      "mode": "subagent",
+      "model": "google/gemini-3.5-flash-lite#high",
+      "steps": 15,
+      "system": "{file:prompts/mechanic.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "high/coder": {
+      "description": "Scoped logic and multi-file edits (high tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#high",
+      "system": "{file:prompts/coder.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "high/auditor": {
+      "description": "Cross-model read-only git diff regression audit using Gemini 4 Neon (high tier).",
+      "mode": "subagent",
+      "model": "google/gemini-4-neon#medium",
+      "steps": 10,
+      "system": "{file:prompts/auditor.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "high/architect": {
+      "description": "Read-only deep design spec for ambiguous/high-impact decisions (gated: ask).",
+      "mode": "subagent",
+      "model": "google/gemini-4-neon#high",
+      "steps": 10,
+      "system": "{file:prompts/architect.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    // --- Tier 5: highest (critical work, cross-model 4-carbon audit) ---
+    "highest/orchestrator": {
+      "description": "Highest-tier coordinator locked to highest/* subagents and shared cleaner.",
+      "mode": "primary",
+      "model": "google/gemini-4-neon#high",
+      "system": "{file:prompts/orchestrator.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "highest/*", "effect": "allow" },
+        { "action": "subagent", "resource": "cleaner", "effect": "allow" },
+        { "action": "subagent", "resource": "highest/architect", "effect": "ask" }
+      ]
+    },
+    "highest/explore": {
+      "description": "Fast read-only file, symbol, and call-site locator (highest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#low",
+      "steps": 8,
+      "system": "{file:prompts/explore.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "highest/reviewer": {
+      "description": "Read-only project inventory and summary with custom context (highest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#low",
+      "steps": 8,
+      "system": "{file:prompts/reviewer.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "highest/checker": {
+      "description": "Read-only syntax and single-function verification in context (highest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#medium",
+      "steps": 10,
+      "system": "{file:prompts/checker.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "highest/mechanic": {
+      "description": "Bulk/repetitive mechanical edits following a specified pattern (highest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-helium#medium",
+      "steps": 15,
+      "system": "{file:prompts/mechanic.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "highest/coder": {
+      "description": "Critical scoped logic and multi-file edits (highest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-4-neon#high",
+      "system": "{file:prompts/coder.md}",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "highest/auditor": {
+      "description": "Cross-model read-only git diff regression audit using Gemini 4 Carbon (highest tier).",
+      "mode": "subagent",
+      "model": "google/gemini-4-carbon#high",
+      "steps": 10,
+      "system": "{file:prompts/auditor.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "highest/architect": {
+      "description": "Read-only deep design spec for critical decisions using Gemini 4 Carbon (gated: ask).",
+      "mode": "subagent",
+      "model": "google/gemini-4-carbon#high",
+      "steps": 10,
+      "system": "{file:prompts/architect.md}",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
     }
   }
 }
