@@ -15,7 +15,7 @@ User configuration managed with `stow` from this repository (`~/.dotfiles`). Eve
 | `keepassxc` | `~/.config/keepassxc/keepassxc.ini` |
 | `lxqt` | `~/.config/lxqt/*.conf` |
 | `openbox` | `~/.config/openbox/{autostart,environment,menu.xml,rc.xml}` |
-| `opencode` | `~/.config/opencode/{cli.json,opencode.jsonc}` |
+| `opencode` | `~/.config/opencode/{AGENTS.md,cli.json,opencode.jsonc}` |
 | `pcmanfm-qt` | `~/.config/pcmanfm-qt/lxqt/settings.conf` |
 | `qterminal` | `~/.config/qterminal.org/qterminal.ini` |
 | `scripts` | `~/.local/bin` |
@@ -25,7 +25,7 @@ User configuration managed with `stow` from this repository (`~/.dotfiles`). Eve
 | `tmux` | `~/.config/tmux/tmux.conf` |
 | `zsh` | `~/.zshenv`, `~/.config/zsh/{.zshenv,.zshrc}`, `~/.config/zsh/conf.d/*.zsh` |
 
-A whitelist `.gitignore` tracks only the files above plus this README. Runtime/local state under `lxqt` (`lxqt-clip.ini`) and `opencode` (`AGENTS.md`, `service.json`), local overrides, browser/mail profile data, SSH keys, and vault files are never tracked.
+A whitelist `.gitignore` tracks only the files above plus this README. Runtime/local state under `lxqt` (`lxqt-clip.ini`) and `opencode` (`service.json`), local overrides, browser/mail profile data, SSH keys, and vault files are never tracked.
 
 ## System Configuration
 
@@ -47,7 +47,7 @@ Current symlink layout:
 * `~/.ssh/config` (`~/.ssh` and `~/.ssh/config.d` remain real `700` directories)
 * `~/.config/lxqt/*.conf` (runtime `lxqt-clip.ini` untracked)
 * `~/.config/openbox/{autostart,environment,menu.xml,rc.xml}`
-* `~/.config/opencode/{cli.json,opencode.jsonc}` (local `AGENTS.md` and `service.json` untracked)
+* `~/.config/opencode/{AGENTS.md,cli.json,opencode.jsonc}` (runtime `service.json` untracked)
 * `~/.config/pcmanfm-qt/lxqt/settings.conf`
 * `~/.config/qterminal.org/qterminal.ini`
 * `~/.config/keepassxc/keepassxc.ini`

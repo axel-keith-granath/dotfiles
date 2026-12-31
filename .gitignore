@@ -45,5 +45,4 @@
 
 # Runtime-only state never tracked
 lxqt/.config/lxqt/lxqt-clip.ini
-opencode/.config/opencode/AGENTS.md
 opencode/.config/opencode/service.json
