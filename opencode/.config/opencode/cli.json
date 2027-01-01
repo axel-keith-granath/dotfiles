@@ -5,7 +5,7 @@
     "name": "github"
   },
   "cursor": {
-    "style": "line",
+    "style": "default",
     "blinking": true
   },
   "animations": false,
