@@ -105,7 +105,7 @@ Dependencies: `tmux` (tested 3.8a), `ncurses` (`tmux-256color` terminfo), `coreu
 
 ## Browser, Mail, and GUI Configs
 
-* Firefox and Thunderbird track only `installs.ini` and `profiles.ini`, pinning the relative profile `punica` as `Default` with `Locked=1`. Live profile directories are backed up locally and never tracked.
+* Firefox and Thunderbird track only `installs.ini` and `profiles.ini`, pinning the relative profile `primary` as `Default` with `Locked=1`. Live profile directories are backed up locally and never tracked.
 * KeePassXC config sets browser integration (`[Browser] Enabled=true`). Its native messaging manifest under `~/.mozilla/native-messaging-hosts/` is runtime state managed by KeePassXC and Firefox, not a tracked dotfile.
 * `pcmanfm-qt` and `qterminal` preferences are tracked; QTerminal window geometry is display-specific.
 * Other app config dirs (`~/.config/chromium`, `gtk-3.0`, `htop`, `xed`, `screengrab`, `pavucontrol-qt`, `qps`, `lximage-qt`, etc.) are machine-local and untracked.
